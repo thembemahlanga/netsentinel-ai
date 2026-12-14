@@ -3,6 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { db, alertsTable, notificationsTable } from "@workspace/db";
 import {
   ListAlertsQueryParams,
+  CreateAlertBody,
   GetAlertParams,
   AcknowledgeAlertParams,
   ResolveAlertParams,
@@ -69,6 +70,52 @@ router.get("/alerts", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "Failed to list alerts");
     res.status(500).json({ error: "Failed to list alerts" });
+  }
+});
+
+router.post("/alerts", async (req, res) => {
+  try {
+    await ensureSeeded();
+    const parsed = CreateAlertBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Invalid signal payload" });
+      return;
+    }
+
+    const d = parsed.data;
+    const randNum = Math.floor(9100 + Math.random() * 899);
+    const code = `ALT-${randNum}`;
+
+    const [created] = await db
+      .insert(alertsTable)
+      .values({
+        code,
+        title: d.title.trim(),
+        severity: d.severity,
+        status: "open",
+        category: d.category.trim() || "NetOps Signal",
+        sourceIp: d.sourceIp?.trim() || "10.24.0.1",
+        targetAsset: d.targetAsset.trim(),
+        protocol: d.protocol?.trim() || "HTTPS/443",
+        mitreTactic: d.mitreTactic?.trim() || "TA0040 Impact",
+        description: d.description.trim(),
+        rawPayload: `MANUAL_SIGNAL code=${code} target=${d.targetAsset.trim()} severity=${d.severity} src=${d.sourceIp?.trim() || "10.24.0.1"}`,
+      })
+      .returning();
+
+    await db.insert(notificationsTable).values({
+      title: `New Signal ${created.code} Logged`,
+      message: `${created.title} (${created.targetAsset}) logged to NetOps Board.`,
+      severity: created.severity,
+      category: "NetOps",
+      targetRoute: "/",
+      read: false,
+    });
+
+    res.status(201).json(serializeAlert(created));
+  } catch (err) {
+    req.log.error({ err }, "Failed to create alert");
+    res.status(500).json({ error: "Failed to create alert" });
   }
 });
 

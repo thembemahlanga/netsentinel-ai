@@ -130,6 +130,28 @@ export interface AlertResolutionInput {
   note?: string;
 }
 
+export type AlertInputSeverity = typeof AlertInputSeverity[keyof typeof AlertInputSeverity];
+
+
+export const AlertInputSeverity = {
+  critical: 'critical',
+  high: 'high',
+  medium: 'medium',
+  low: 'low',
+} as const;
+
+export interface AlertInput {
+  /** @minLength 2 */
+  title: string;
+  severity: AlertInputSeverity;
+  category: string;
+  sourceIp?: string;
+  targetAsset: string;
+  protocol?: string;
+  mitreTactic?: string;
+  description: string;
+}
+
 export type DecoyStatus = typeof DecoyStatus[keyof typeof DecoyStatus];
 
 

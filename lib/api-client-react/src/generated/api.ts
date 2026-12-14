@@ -26,6 +26,7 @@ import type {
 
 import type {
   Alert,
+  AlertInput,
   AlertResolutionInput,
   AnalystChatInput,
   AnalystChatResponse,
@@ -501,6 +502,78 @@ export function useListAlerts<TData = Awaited<ReturnType<typeof listAlerts>>, TE
 
 
 
+
+export const getCreateAlertUrl = () => {
+
+
+
+
+  return `/api/alerts`
+}
+
+/**
+ * @summary Log a new security signal or alert
+ */
+export const createAlert = async (alertInput: AlertInput, options?: Parameters<typeof customFetch>[1]): Promise<Alert> => {
+
+  return customFetch<Alert>(getCreateAlertUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(alertInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAlertMutationKey = () => ['createAlert'] as const;
+
+export const getCreateAlertMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAlert>>, TError,CreateAlertMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAlert>>, TError,CreateAlertMutationVariables, TContext> => {
+
+const mutationKey = getCreateAlertMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAlert>>, CreateAlertMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAlert(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAlertMutationResult = NonNullable<Awaited<ReturnType<typeof createAlert>>>
+    export type CreateAlertMutationBody = BodyType<AlertInput>
+    export type CreateAlertMutationError = ErrorType<unknown>
+    export type CreateAlertMutationVariables = {data: BodyType<AlertInput>}
+
+    /** @summary Log a new security signal or alert */
+export const useCreateAlert = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAlert>>, TError,CreateAlertMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAlert>>,
+        TError,
+        CreateAlertMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAlertMutationOptions(options), queryClient);
+    }
 
 export const getGetAlertUrl = (id: number,) => {
 

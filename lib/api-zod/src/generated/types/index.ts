@@ -7,6 +7,8 @@
  */
 
 export * from './alert';
+export * from './alertInput';
+export * from './alertInputSeverity';
 export * from './alertResolutionInput';
 export * from './alertSeverity';
 export * from './alertStatus';

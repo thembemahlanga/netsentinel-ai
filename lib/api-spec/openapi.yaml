@@ -107,6 +107,23 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Alert"
+    post:
+      operationId: createAlert
+      tags: [alerts]
+      summary: Log a new security signal or alert
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertInput"
+      responses:
+        "201":
+          description: Signal created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
 
   /alerts/{id}:
     get:
@@ -811,6 +828,29 @@ components:
       type: object
       properties:
         note:
+          type: string
+
+    AlertInput:
+      type: object
+      required: [title, severity, category, targetAsset, description]
+      properties:
+        title:
+          type: string
+          minLength: 2
+        severity:
+          type: string
+          enum: ["critical", "high", "medium", "low"]
+        category:
+          type: string
+        sourceIp:
+          type: string
+        targetAsset:
+          type: string
+        protocol:
+          type: string
+        mitreTactic:
+          type: string
+        description:
           type: string
 
     Decoy:

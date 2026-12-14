@@ -156,6 +156,44 @@ export const ListAlertsResponse = zod.array(ListAlertsResponseItem)
 
 
 /**
+ * @summary Log a new security signal or alert
+ */
+export const createAlertBodyTitleMin = 2;
+
+
+
+export const CreateAlertBody = zod.object({
+  "title": zod.string().min(createAlertBodyTitleMin),
+  "severity": zod.enum(['critical', 'high', 'medium', 'low']),
+  "category": zod.string(),
+  "sourceIp": zod.string().optional(),
+  "targetAsset": zod.string(),
+  "protocol": zod.string().optional(),
+  "mitreTactic": zod.string().optional(),
+  "description": zod.string()
+})
+
+export const CreateAlertResponse = zod.object({
+  "id": zod.int(),
+  "code": zod.string(),
+  "title": zod.string(),
+  "severity": zod.enum(['critical', 'high', 'medium', 'low']),
+  "status": zod.enum(['open', 'acknowledged', 'resolved']),
+  "category": zod.string(),
+  "sourceIp": zod.string(),
+  "targetAsset": zod.string(),
+  "protocol": zod.string(),
+  "mitreTactic": zod.string(),
+  "description": zod.string(),
+  "rawPayload": zod.string(),
+  "resolutionNote": zod.string().nullable(),
+  "createdAt": zod.string(),
+  "acknowledgedAt": zod.string().nullable(),
+  "resolvedAt": zod.string().nullable()
+})
+
+
+/**
  * @summary Get detailed alert information
  */
 export const GetAlertParams = zod.object({
