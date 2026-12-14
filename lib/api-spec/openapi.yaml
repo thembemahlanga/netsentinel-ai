@@ -1,0 +1,1150 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: NetSentinel AI Security Operations API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: dashboard
+    description: Live diagnostics and dashboard telemetry
+  - name: alerts
+    description: Security alert triage and resolution
+  - name: decoys
+    description: Decoy Grid honeypot environments
+  - name: incidents
+    description: Incident Playbooks and AI response approval
+  - name: threats
+    description: Threat Radar intelligence explorer
+  - name: analyst
+    description: AI Security Analyst chat
+  - name: search
+    description: Global search across security entities
+  - name: notifications
+    description: Interactive notifications and status updates
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /dashboard/overview:
+    get:
+      operationId: getDashboardOverview
+      tags: [dashboard]
+      summary: Get live diagnostics overview and dashboard telemetry
+      parameters:
+        - name: range
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["15m", "1h", "6h", "24h"]
+            default: "1h"
+      responses:
+        "200":
+          description: Live dashboard overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardOverview"
+
+  /diagnostics/tick:
+    post:
+      operationId: simulateDiagnosticsTick
+      tags: [dashboard]
+      summary: Advance simulated live network telemetry and monitoring state
+      responses:
+        "200":
+          description: Updated live telemetry snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiagnosticsTickResult"
+
+  /alerts:
+    get:
+      operationId: listAlerts
+      tags: [alerts]
+      summary: List security alerts with optional filters
+      parameters:
+        - name: severity
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["critical", "high", "medium", "low"]
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["open", "acknowledged", "resolved"]
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Alert"
+
+  /alerts/{id}:
+    get:
+      operationId: getAlert
+      tags: [alerts]
+      summary: Get detailed alert information
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Alert details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        "404":
+          description: Alert not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /alerts/{id}/acknowledge:
+    patch:
+      operationId: acknowledgeAlert
+      tags: [alerts]
+      summary: Acknowledge an open security alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Alert acknowledged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        "404":
+          description: Alert not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /alerts/{id}/resolve:
+    patch:
+      operationId: resolveAlert
+      tags: [alerts]
+      summary: Resolve a security alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertResolutionInput"
+      responses:
+        "200":
+          description: Alert resolved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        "404":
+          description: Alert not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /decoys:
+    get:
+      operationId: listDecoys
+      tags: [decoys]
+      summary: List Decoy Grid environments
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["active", "engaged", "isolated", "standby"]
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of decoy environments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Decoy"
+
+  /decoys/{id}:
+    get:
+      operationId: getDecoy
+      tags: [decoys]
+      summary: Get decoy environment details and triggered events
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Decoy environment details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DecoyDetail"
+        "404":
+          description: Decoy not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /decoys/{id}/status:
+    patch:
+      operationId: updateDecoyStatus
+      tags: [decoys]
+      summary: Update decoy environment operational status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecoyStatusUpdate"
+      responses:
+        "200":
+          description: Updated decoy environment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DecoyDetail"
+        "404":
+          description: Decoy not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /decoys/{id}/simulate-probe:
+    post:
+      operationId: simulateDecoyProbe
+      tags: [decoys]
+      summary: Simulate an attacker probe against a decoy environment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Decoy with newly triggered simulated event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DecoyDetail"
+        "404":
+          description: Decoy not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /incidents:
+    get:
+      operationId: listIncidents
+      tags: [incidents]
+      summary: List security incidents and playbooks
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["open", "investigating", "contained", "resolved"]
+        - name: severity
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["critical", "high", "medium", "low"]
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of incidents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Incident"
+
+  /incidents/{id}:
+    get:
+      operationId: getIncident
+      tags: [incidents]
+      summary: Get incident details with AI analysis and suggested playbook actions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Incident detail with playbook actions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncidentDetail"
+        "404":
+          description: Incident not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /incidents/{id}/actions/{actionId}:
+    patch:
+      operationId: decidePlaybookAction
+      tags: [incidents]
+      summary: Approve or reject a proposed incident playbook response action
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: actionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlaybookActionDecision"
+      responses:
+        "200":
+          description: Updated incident detail after action decision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IncidentDetail"
+        "404":
+          description: Incident or action not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /threats:
+    get:
+      operationId: listThreats
+      tags: [threats]
+      summary: List Threat Radar entries with filters
+      parameters:
+        - name: severity
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["critical", "high", "medium", "low"]
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["active", "monitoring", "mitigated"]
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of threat radar entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Threat"
+
+  /threats/{id}:
+    get:
+      operationId: getThreat
+      tags: [threats]
+      summary: Get detailed threat intelligence entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Threat detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Threat"
+        "404":
+          description: Threat not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /threats/{id}/mitigate:
+    patch:
+      operationId: mitigateThreat
+      tags: [threats]
+      summary: Mitigate or block a threat indicator at the perimeter
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Mitigated threat entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Threat"
+        "404":
+          description: Threat not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /analyst/messages:
+    get:
+      operationId: listAnalystMessages
+      tags: [analyst]
+      summary: List AI Security Analyst conversation messages
+      responses:
+        "200":
+          description: Conversation history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AnalystMessage"
+    delete:
+      operationId: clearAnalystMessages
+      tags: [analyst]
+      summary: Clear AI Security Analyst conversation history
+      responses:
+        "200":
+          description: History cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClearResult"
+
+  /analyst/chat:
+    post:
+      operationId: sendAnalystMessage
+      tags: [analyst]
+      summary: Send a question to the AI Security Analyst grounded in live application data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalystChatInput"
+      responses:
+        "200":
+          description: Analyst response grounded in live security telemetry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalystChatResponse"
+
+  /search:
+    get:
+      operationId: globalSearch
+      tags: [search]
+      summary: Search across alerts, incidents, threats, and decoys
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Grouped search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResults"
+
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: List interactive system notifications and status updates
+      responses:
+        "200":
+          description: Notification feed with unread count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationFeed"
+
+  /notifications/{id}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark a single notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Notification marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationItem"
+        "404":
+          description: Notification not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      responses:
+        "200":
+          description: All notifications marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationFeed"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    ClearResult:
+      type: object
+      properties:
+        cleared:
+          type: boolean
+      required:
+        - cleared
+
+    TelemetryPoint:
+      type: object
+      required: [timestamp, throughputMbps, blockedRequests, anomalyScore, latencyMs]
+      properties:
+        timestamp:
+          type: string
+        throughputMbps:
+          type: number
+        blockedRequests:
+          type: integer
+        anomalyScore:
+          type: number
+        latencyMs:
+          type: number
+
+    SeverityCount:
+      type: object
+      required: [severity, count]
+      properties:
+        severity:
+          type: string
+        count:
+          type: integer
+
+    CategoryCount:
+      type: object
+      required: [category, count]
+      properties:
+        category:
+          type: string
+        count:
+          type: integer
+
+    NetworkNodeStatus:
+      type: object
+      required: [id, name, region, status, cpuPct, latencyMs, activeConnections]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        region:
+          type: string
+        status:
+          type: string
+          enum: ["healthy", "degraded", "under_attack"]
+        cpuPct:
+          type: number
+        latencyMs:
+          type: number
+        activeConnections:
+          type: integer
+
+    DashboardSummary:
+      type: object
+      required:
+        - activeAlerts
+        - criticalAlerts
+        - activeDecoys
+        - triggeredDecoys
+        - openIncidents
+        - pendingActions
+        - activeThreats
+        - networkHealthScore
+        - packetsPerSec
+        - blockedConnections
+        - meanTimeToDetectSec
+        - simulationMode
+        - lastUpdated
+      properties:
+        activeAlerts:
+          type: integer
+        criticalAlerts:
+          type: integer
+        activeDecoys:
+          type: integer
+        triggeredDecoys:
+          type: integer
+        openIncidents:
+          type: integer
+        pendingActions:
+          type: integer
+        activeThreats:
+          type: integer
+        networkHealthScore:
+          type: number
+        packetsPerSec:
+          type: integer
+        blockedConnections:
+          type: integer
+        meanTimeToDetectSec:
+          type: integer
+        simulationMode:
+          type: boolean
+        lastUpdated:
+          type: string
+
+    DashboardOverview:
+      type: object
+      required: [summary, telemetry, severityBreakdown, categoryBreakdown, nodes, recentAlerts]
+      properties:
+        summary:
+          $ref: "#/components/schemas/DashboardSummary"
+        telemetry:
+          type: array
+          items:
+            $ref: "#/components/schemas/TelemetryPoint"
+        severityBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/SeverityCount"
+        categoryBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryCount"
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkNodeStatus"
+        recentAlerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Alert"
+
+    DiagnosticsTickResult:
+      type: object
+      required: [point, summary, nodes]
+      properties:
+        point:
+          $ref: "#/components/schemas/TelemetryPoint"
+        summary:
+          $ref: "#/components/schemas/DashboardSummary"
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/NetworkNodeStatus"
+
+    Alert:
+      type: object
+      required:
+        - id
+        - code
+        - title
+        - severity
+        - status
+        - category
+        - sourceIp
+        - targetAsset
+        - protocol
+        - mitreTactic
+        - description
+        - rawPayload
+        - resolutionNote
+        - createdAt
+        - acknowledgedAt
+        - resolvedAt
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        title:
+          type: string
+        severity:
+          type: string
+          enum: ["critical", "high", "medium", "low"]
+        status:
+          type: string
+          enum: ["open", "acknowledged", "resolved"]
+        category:
+          type: string
+        sourceIp:
+          type: string
+        targetAsset:
+          type: string
+        protocol:
+          type: string
+        mitreTactic:
+          type: string
+        description:
+          type: string
+        rawPayload:
+          type: string
+        resolutionNote:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        acknowledgedAt:
+          type: ["string", "null"]
+        resolvedAt:
+          type: ["string", "null"]
+
+    AlertResolutionInput:
+      type: object
+      properties:
+        note:
+          type: string
+
+    Decoy:
+      type: object
+      required:
+        - id
+        - name
+        - decoyType
+        - ipAddress
+        - segment
+        - status
+        - interactionsCount
+        - lastActivityAt
+        - cpuLoad
+        - uptimeHours
+        - description
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        decoyType:
+          type: string
+        ipAddress:
+          type: string
+        segment:
+          type: string
+        status:
+          type: string
+          enum: ["active", "engaged", "isolated", "standby"]
+        interactionsCount:
+          type: integer
+        lastActivityAt:
+          type: string
+        cpuLoad:
+          type: number
+        uptimeHours:
+          type: integer
+        description:
+          type: string
+
+    DecoyEvent:
+      type: object
+      required: [id, decoyId, attackerIp, action, severity, payload, timestamp]
+      properties:
+        id:
+          type: integer
+        decoyId:
+          type: integer
+        attackerIp:
+          type: string
+        action:
+          type: string
+        severity:
+          type: string
+          enum: ["critical", "high", "medium", "low"]
+        payload:
+          type: string
+        timestamp:
+          type: string
+
+    DecoyDetail:
+      type: object
+      required: [decoy, events]
+      properties:
+        decoy:
+          $ref: "#/components/schemas/Decoy"
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/DecoyEvent"
+
+    DecoyStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: ["active", "isolated", "standby"]
+
+    Incident:
+      type: object
+      required:
+        - id
+        - code
+        - title
+        - severity
+        - status
+        - playbookName
+        - aiSummary
+        - rootCause
+        - confidenceScore
+        - affectedAssets
+        - pendingActionsCount
+        - approvedActionsCount
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        title:
+          type: string
+        severity:
+          type: string
+          enum: ["critical", "high", "medium", "low"]
+        status:
+          type: string
+          enum: ["open", "investigating", "contained", "resolved"]
+        playbookName:
+          type: string
+        aiSummary:
+          type: string
+        rootCause:
+          type: string
+        confidenceScore:
+          type: integer
+        affectedAssets:
+          type: array
+          items:
+            type: string
+        pendingActionsCount:
+          type: integer
+        approvedActionsCount:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    PlaybookAction:
+      type: object
+      required:
+        - id
+        - incidentId
+        - stepOrder
+        - title
+        - description
+        - commandPreview
+        - riskLevel
+        - status
+        - decisionNote
+        - decidedAt
+      properties:
+        id:
+          type: integer
+        incidentId:
+          type: integer
+        stepOrder:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        commandPreview:
+          type: string
+        riskLevel:
+          type: string
+          enum: ["low", "medium", "high"]
+        status:
+          type: string
+          enum: ["pending", "approved", "rejected"]
+        decisionNote:
+          type: ["string", "null"]
+        decidedAt:
+          type: ["string", "null"]
+
+    IncidentDetail:
+      type: object
+      required: [incident, actions]
+      properties:
+        incident:
+          $ref: "#/components/schemas/Incident"
+        actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlaybookAction"
+
+    PlaybookActionDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: ["approved", "rejected"]
+        note:
+          type: string
+
+    Threat:
+      type: object
+      required:
+        - id
+        - code
+        - name
+        - indicator
+        - indicatorType
+        - severity
+        - status
+        - category
+        - originCountry
+        - confidence
+        - hitsCount
+        - mitreTechnique
+        - description
+        - recommendedMitigation
+        - firstSeen
+        - lastSeen
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        indicator:
+          type: string
+        indicatorType:
+          type: string
+          enum: ["ip", "domain", "hash", "cidr", "signature"]
+        severity:
+          type: string
+          enum: ["critical", "high", "medium", "low"]
+        status:
+          type: string
+          enum: ["active", "monitoring", "mitigated"]
+        category:
+          type: string
+        originCountry:
+          type: string
+        confidence:
+          type: integer
+        hitsCount:
+          type: integer
+        mitreTechnique:
+          type: string
+        description:
+          type: string
+        recommendedMitigation:
+          type: string
+        firstSeen:
+          type: string
+        lastSeen:
+          type: string
+
+    AnalystMessage:
+      type: object
+      required: [id, role, content, referencedEntities, createdAt]
+      properties:
+        id:
+          type: integer
+        role:
+          type: string
+          enum: ["user", "assistant"]
+        content:
+          type: string
+        referencedEntities:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+
+    AnalystChatInput:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 1
+        contextSection:
+          type: string
+
+    AnalystChatResponse:
+      type: object
+      required: [userMessage, assistantMessage]
+      properties:
+        userMessage:
+          $ref: "#/components/schemas/AnalystMessage"
+        assistantMessage:
+          $ref: "#/components/schemas/AnalystMessage"
+
+    SearchResults:
+      type: object
+      required: [query, alerts, incidents, threats, decoys]
+      properties:
+        query:
+          type: string
+        alerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Alert"
+        incidents:
+          type: array
+          items:
+            $ref: "#/components/schemas/Incident"
+        threats:
+          type: array
+          items:
+            $ref: "#/components/schemas/Threat"
+        decoys:
+          type: array
+          items:
+            $ref: "#/components/schemas/Decoy"
+
+    NotificationItem:
+      type: object
+      required: [id, title, message, severity, category, targetRoute, read, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        message:
+          type: string
+        severity:
+          type: string
+          enum: ["critical", "high", "medium", "low", "info"]
+        category:
+          type: string
+        targetRoute:
+          type: string
+        read:
+          type: boolean
+        createdAt:
+          type: string
+
+    NotificationFeed:
+      type: object
+      required: [unreadCount, items]
+      properties:
+        unreadCount:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationItem"

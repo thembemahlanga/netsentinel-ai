@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "NetSentinel AI"
+description = "An interactive cybersecurity and network defense command center featuring live simulated network diagnostics, alert triage and resolution, an interactive Decoy Grid of honeypot environments, AI-assisted Incident Playbooks with approve/reject response actions, a Threat Radar explorer, global search, interactive notifications, and a data-aware AI Security Analyst chat."
+version = "1.0.0"
+id = "artifacts/netsentinel-ai"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23479
+
+[services.development]
+run = "pnpm --filter @workspace/netsentinel-ai run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/netsentinel-ai", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/netsentinel-ai/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23479"
+BASE_PATH = "/"
